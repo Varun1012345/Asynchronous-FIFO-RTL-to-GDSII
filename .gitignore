@@ -1,0 +1,19 @@
+# Simulation outputs
+*.vcd
+*.wlf
+*.log
+work/
+sim/
+
+# Vivado generated files
+*.cache/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.srcs/
+
+# Physical design temporary files
+runs/
+*.tmp
+*.bak
