@@ -11,7 +11,7 @@ An 8-bit, 8-entry asynchronous FIFO in Verilog that moves data safely between tw
 | Clocks | `wclk` and `rclk` at 20 ns (50 MHz) | `wclk` 10 ns (100 MHz), `rclk` 14 ns (~71 MHz) |
 | Timing | Met at all 9 PVT/RC corners: worst setup +13.99 ns, worst hold +0.22 ns | Met: WNS +7.192 ns, WHS +0.093 ns |
 | Size | 370 standard cells, 4,261.59 µm² cell area, 0.012 mm² die | 23 LUTs, 32 flip-flops |
-| Signoff | Magic / KLayout DRC, LVS, antenna: all clean | `report_cdc`: 0 unsafe crossings |
+| Signoff | Magic / KLayout DRC, LVS, antenna: all clean | `report_cdc`: 0 unsafe crossings (2 expected CDC-6 warnings, explained below) |
 
 ## At a glance
 
@@ -108,6 +108,10 @@ Expected output ends with `*** PASS ***`.
 
 The other testbenches (`bin2gray_tb.v`, `fifomem_tb.v`, `rptr_empty_tb.v`, `wptr_full_tb.v`, `sync_fifo_tb.v`) test single blocks.
 
+![Simulation waveform: full run, both rounds, errors = 0](screenshots/waveform.png)
+
+*Vivado Simulator, full run from 0 to 1,210 ns. After reset, round 1 writes 0x0A to 0x11 and round 2 writes 0x64 to 0x6B. In each round `wfull` rises, the ninth write (0x63) is blocked, the data is read back in order (round 2 across the pointer wrap-around), `rempty` rises again, and `errors` stays 0.*
+
 ## FPGA implementation (Vivado, Artix-7)
 
 | Item | Value |
@@ -122,9 +126,22 @@ The other testbenches (`bin2gray_tb.v`, `fifomem_tb.v`, `rptr_empty_tb.v`, `wptr
 | Worst hold slack (WHS) | +0.093 ns |
 | Worst pulse-width slack (WPWS) | +3.750 ns |
 | Failing endpoints (setup / hold / pulse width) | 0 / 0 / 0 |
-| `report_cdc` | 4 safe endpoints in each direction, 0 unsafe, 0 unknown |
+| `report_cdc` | 0 unsafe crossings; per direction: 1 × CDC-3 (info), 1 × CDC-6 (warning) |
 
-The post-implementation timing summary, utilization and methodology reports are in `fpga_vivado/reports/`.
+The post-implementation timing summary, utilization, methodology and CDC reports are in `fpga_vivado/reports/`.
+
+**About the CDC-6 warnings.** `report_cdc` finds both pointer crossings and classifies them in two parts:
+
+| Direction | Bits | Rule | Meaning |
+|---|---|---|---|
+| `wclk` → `rclk` | `wptr[2:0]` | CDC-6, warning | Multi-bit bus through a 2-flop `ASYNC_REG` synchronizer |
+| `wclk` → `rclk` | `wptr[3]` | CDC-3, info | Single bit through a 2-flop `ASYNC_REG` synchronizer |
+| `rclk` → `wclk` | `rptr[2:0]` | CDC-6, warning | Multi-bit bus through a 2-flop `ASYNC_REG` synchronizer |
+| `rclk` → `wclk` | `rptr[3]` | CDC-3, info | Single bit through a 2-flop `ASYNC_REG` synchronizer |
+
+CDC-6 is reported for any multi-bit bus that is synchronized bit by bit, because the tool cannot see that the bus is gray-coded. Here it is expected: only one bit of each pointer changes per clock, so the receiving side sees either the old or the new value. The MSB is reported separately because the gray MSB equals the binary MSB, so synthesis takes it straight from `wbin_reg[3]` / `rbin_reg[3]`.
+
+The tool-level way to close this would be to replace `set_clock_groups -asynchronous` with `set_max_delay -datapath_only` and `set_bus_skew` on the pointer crossings, which bounds the skew between the gray bits, and then waive CDC-6. That is not done in this repository.
 
 The constraints are:
 
@@ -199,7 +216,7 @@ Verilator reported width-expansion warnings where a 1-bit increment was added to
 
 - Input and output delays are assumed values, not from a real interface.
 - The design is small (8 x 8). The flow has not been shown on a larger design.
-- Clock-domain crossing is argued from the architecture (gray code plus synchronizers) and checked structurally with Vivado's `report_cdc`. There is no formal CDC verification in this repository.
+- Clock-domain crossing is argued from the architecture (gray code plus synchronizers) and checked structurally with Vivado's `report_cdc` (0 unsafe, 2 CDC-6 warnings for the gray-coded pointer buses; the bus skew between gray bits is not constrained). There is no formal CDC verification in this repository.
 - The FPGA constraints have no input or output delays, so Vivado still reports TIMING-18 warnings for the ports.
 - Timing results depend on the PDK, libraries and constraints used.
 - Not tested on hardware. The FPGA results are Vivado implementation reports, with no board bring-up.
@@ -228,7 +245,8 @@ Asynchronous-FIFO-RTL-to-GDSII/
 │   └── reports/
 │       ├── async_fifo_timing_summary_routed.rpt
 │       ├── async_fifo_utilization_placed.rpt
-│       └── async_fifo_methodology_drc_routed.rpt
+│       ├── async_fifo_methodology_drc_routed.rpt
+│       └── async_fifo_cdc.rpt
 ├── physical_design/
 │   ├── config.json
 │   └── async_fifo.sdc
@@ -236,7 +254,8 @@ Asynchronous-FIFO-RTL-to-GDSII/
 │   ├── async_fifo.gds
 │   └── metrics.csv
 ├── screenshots/
-│   └── async_fifo.png
+│   ├── async_fifo.png
+│   └── waveform.png
 ├── .gitignore
 └── README.md
 ```

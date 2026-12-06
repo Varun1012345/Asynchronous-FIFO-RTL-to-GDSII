@@ -1,0 +1,37 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Sun Dec  6 18:12:15 2026
+| Host         : WIN-E4OCOM8Q14M running 64-bit major release  (build 9200)
+| Command      : report_cdc -details -file D:/async_fifo/github_update/fpga_vivado/reports/async_fifo_cdc.rpt
+| Design       : async_fifo
+| Device       : 7a35t-cpg236
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+CDC Report
+
+ID     Severity  Count  Description
+-----  --------  -----  ----------------------------------------------
+CDC-3  Info          2  1-bit synchronized with ASYNC_REG property
+CDC-6  Warning       2  Multi-bit synchronized with ASYNC_REG property
+
+Source Clock: wclk
+Destination Clock: rclk
+CDC Type: No Common Primary Clock
+
+Row  ID     Severity  Description                                     Depth  Exception            Source (From)                Destination (To)
+---  -----  --------  ----------------------------------------------  -----  -------------------  ---------------------------  ----------------------
+  1  CDC-6  Warning   Multi-bit synchronized with ASYNC_REG property      2  Asynch Clock Groups  u_wptr_full/wptr_reg[2:0]/C  sync_w2r/q1_reg[2:0]/D
+  2  CDC-3  Info      1-bit synchronized with ASYNC_REG property          2  Asynch Clock Groups  u_wptr_full/wbin_reg[3]/C    sync_w2r/q1_reg[3]/D
+
+Source Clock: rclk
+Destination Clock: wclk
+CDC Type: No Common Primary Clock
+
+Row  ID     Severity  Description                                     Depth  Exception            Source (From)                 Destination (To)
+---  -----  --------  ----------------------------------------------  -----  -------------------  ----------------------------  ----------------------
+  1  CDC-6  Warning   Multi-bit synchronized with ASYNC_REG property      2  Asynch Clock Groups  u_rptr_empty/rptr_reg[2:0]/C  sync_r2w/q1_reg[2:0]/D
+  2  CDC-3  Info      1-bit synchronized with ASYNC_REG property          2  Asynch Clock Groups  u_rptr_empty/rbin_reg[3]/C    sync_r2w/q1_reg[3]/D
+
