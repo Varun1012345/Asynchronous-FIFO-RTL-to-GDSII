@@ -4,6 +4,15 @@ An 8-bit, 8-entry asynchronous FIFO in Verilog that moves data safely between tw
 
 ![Final layout](screenshots/async_fifo.png)
 
+## Key results
+
+| | ASIC (SKY130, LibreLane / OpenROAD) | FPGA (Artix-7, Vivado) |
+|---|---|---|
+| Clocks | `wclk` and `rclk` at 20 ns (50 MHz) | `wclk` 10 ns (100 MHz), `rclk` 14 ns (~71 MHz) |
+| Timing | Met at all 9 PVT/RC corners: worst setup +13.99 ns, worst hold +0.22 ns | Met: WNS +7.192 ns, WHS +0.093 ns |
+| Size | 370 standard cells, 4,261.59 µm² cell area, 0.012 mm² die | 23 LUTs, 32 flip-flops |
+| Signoff | Magic / KLayout DRC, LVS, antenna: all clean | `report_cdc`: 0 unsafe crossings |
+
 ## At a glance
 
 | | |
@@ -99,11 +108,7 @@ Expected output ends with `*** PASS ***`.
 
 The other testbenches (`bin2gray_tb.v`, `fifomem_tb.v`, `rptr_empty_tb.v`, `wptr_full_tb.v`, `sync_fifo_tb.v`) test single blocks.
 
-![Waveform](screenshots/waveform.png)
-
 ## FPGA implementation (Vivado, Artix-7)
-
-![Elaborated RTL schematic](screenshots/schematic.png)
 
 | Item | Value |
 |---|---|
@@ -119,7 +124,7 @@ The other testbenches (`bin2gray_tb.v`, `fifomem_tb.v`, `rptr_empty_tb.v`, `wptr
 | Failing endpoints (setup / hold / pulse width) | 0 / 0 / 0 |
 | `report_cdc` | 4 safe endpoints in each direction, 0 unsafe, 0 unknown |
 
-Reports are in `fpga_vivado/reports/`.
+The post-implementation timing summary, utilization and methodology reports are in `fpga_vivado/reports/`.
 
 The constraints are:
 
@@ -139,7 +144,7 @@ set_clock_groups -asynchronous -group [get_clocks wclk] -group [get_clocks rclk]
 | Flow | LibreLane (Classic): Yosys, OpenROAD, Magic, KLayout, Netgen |
 | Config | `physical_design/config.json` |
 | Constraints | `physical_design/async_fifo.sdc` |
-| Clock periods | `<wclk period> ns` / `<rclk period> ns` (from the SDC) |
+| Clock periods | `wclk` 20 ns / `rclk` 20 ns (50 MHz each, from the SDC) |
 
 Flow stages: synthesis, floorplan, I/O placement, power grid, global and detailed placement, clock-tree synthesis (both clocks), global and detailed routing, timing analysis, DRC, LVS, antenna check, GDS stream-out.
 
@@ -202,7 +207,7 @@ Verilator reported width-expansion warnings where a 1-bit increment was added to
 ## Repository structure
 
 ```text
-<repository-name>/
+Asynchronous-FIFO-RTL-to-GDSII/
 ├── rtl/
 │   ├── async_fifo.v
 │   ├── fifomem.v
@@ -221,6 +226,9 @@ Verilator reported width-expansion warnings where a 1-bit increment was added to
 ├── fpga_vivado/
 │   ├── constraints.xdc
 │   └── reports/
+│       ├── async_fifo_timing_summary_routed.rpt
+│       ├── async_fifo_utilization_placed.rpt
+│       └── async_fifo_methodology_drc_routed.rpt
 ├── physical_design/
 │   ├── config.json
 │   └── async_fifo.sdc
@@ -228,8 +236,7 @@ Verilator reported width-expansion warnings where a 1-bit increment was added to
 │   ├── async_fifo.gds
 │   └── metrics.csv
 ├── screenshots/
-│   ├── async_fifo.png
-│   └── waveform.png
+│   └── async_fifo.png
 ├── .gitignore
 └── README.md
 ```
